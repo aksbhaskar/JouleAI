@@ -729,7 +729,6 @@
     // next is enabled once something is picked (or written); skip is always there
     function updateNext() {
       const q = current(), s = state(q), btn = $("next");
-      if (!btn) return;
       const wroteOther = s.other.trim() !== "";
       let ok = s.picks.length > 0;
       if (q.type === "one" && s.picks[0] === "other") ok = wroteOther;
