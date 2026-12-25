@@ -14,3 +14,8 @@
 - Plain static HTML, no build step. `index.html` holds the page, styles and the
   survey's `QUESTIONS` list; `google-apps-script.js` is the waitlist backend.
 - All copy is lowercase except the name "joule AI".
+
+## Checks
+
+- Run `/verify` before calling a change done, and say what was not checked.
+- Read `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md` before changing what the page says, how it looks or what it stores.
