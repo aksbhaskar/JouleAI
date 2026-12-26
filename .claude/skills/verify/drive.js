@@ -21,14 +21,15 @@ const server = http.createServer((req, res) => {
 });
 
 function backend() {
-  const tabs = {}, mail = [];
+  const tabs = {}, mail = [], headerWrites = [];
   const tab = (name) => (tabs[name] ??= []);
   const sheet = (rows) => ({
     getLastRow: () => rows.length,
     getLastColumn: () => rows[0].length,
     getRange: () => ({
       getValues: () => [[...rows[0]]],
-      setValues: ([header]) => { rows[0] = [...header]; return { setFontWeight() {} }; },
+      setValues([header]) { rows[0] = [...header]; headerWrites.push([...header]); return this; },
+      setFontWeight() {},
     }),
     appendRow: (row) => rows.push(row),
   });
@@ -41,7 +42,18 @@ function backend() {
   };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, "google-apps-script.js"), "utf8"), sandbox);
   const rows = (name) => (tabs[name] || []).slice(1).map((r) => Object.fromEntries(tabs[name][0].map((h, i) => [h, r[i]])));
-  return { post: (contents) => sandbox.doPost({ postData: { contents } }), rows, mail };
+  return { post: (contents) => sandbox.doPost({ postData: { contents } }), rows, mail, headerWrites };
+}
+
+function surveyHeaders() {
+  const api = backend();
+  for (const fields of [{}, {}, { role: "founder" }, { role: "student" }]) {
+    const response = api.post(JSON.stringify({ type: "survey", email: "test@example.com", ...fields }));
+    check("survey submission succeeds", JSON.parse(response).ok, response);
+  }
+  const rows = api.rows("survey");
+  check("only new survey columns need a header write", api.headerWrites.length === 2, api.headerWrites);
+  check("later answers reach their new column", rows.length === 4 && rows[2].role === "founder" && rows[3].role === "student", rows);
 }
 
 async function visit(browser, viewport, query = "") {
@@ -140,6 +152,7 @@ async function brokenEndpoint(browser) {
 
 let base;
 (async () => {
+  surveyHeaders();
   fs.mkdirSync(SHOTS, { recursive: true });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   base = `http://127.0.0.1:${server.address().port}`;

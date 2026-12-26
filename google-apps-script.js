@@ -18,11 +18,15 @@ function doPost(e) {
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(type) || ss.insertSheet(type);
-    const headers = sheet.getLastRow()
-      ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
-      : ["timestamp"];
+    let headerRow = sheet.getLastRow() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()) : null;
+    const headers = headerRow ? headerRow.getValues()[0] : ["timestamp"];
+    const originalWidth = headers.length;
     Object.keys(data).forEach((k) => { if (!headers.includes(k)) headers.push(k); });
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
+    if (!headerRow || headers.length !== originalWidth) {
+      headerRow = sheet.getRange(1, 1, 1, headers.length);
+      headerRow.setValues([headers]);
+    }
+    headerRow.setFontWeight("bold");
 
     // prefix ' so nobody can inject a spreadsheet formula
     const clean = (v) => { v = String(v ?? "").slice(0, 2000); return /^[=+\-@]/.test(v) ? "'" + v : v; };
